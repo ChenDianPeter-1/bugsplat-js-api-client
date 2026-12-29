@@ -2,7 +2,7 @@ import { Environment, UploadableFile } from '@common';
 import { CrashPostClient, CrashType } from '@post';
 import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
 import { createFakeFormData } from '@spec/fakes/common/form-data';
-import { createFakeResponseBody } from '@spec/fakes/common/response';
+import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
 import * as BugSplatApiClientModule from '../common/client/bugsplat-api-client/bugsplat-api-client';
 import * as S3ApiClientModule from '../common/client/s3-api-client/s3-api-client';
 
@@ -105,6 +105,16 @@ describe('CrashPostClient', () => {
                 .toBeRejectedWith(jasmine.objectContaining({
                     isRateLimitError: true,
                     status: 429
+                }));
+        });
+
+        it('should throw a BugSplatApiError when getCrashUploadUrl returns an empty 200', async () => {
+            bugsplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(200, ''));
+
+            await expectAsync(sut.postCrash(application, version, type, file, attributes))
+                .toBeRejectedWith(jasmine.objectContaining({
+                    isApiError: true,
+                    status: 200,
                 }));
         });
     });

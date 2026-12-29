@@ -2,7 +2,7 @@ import { KeyCrashApiClient } from '@crashes';
 import { EventType } from '@events';
 import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
 import { createFakeFormData } from '@spec/fakes/common/form-data';
-import { createFakeResponseBody } from '@spec/fakes/common/response';
+import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
 import { createFakeEvents } from '@spec/fakes/events/events';
 import { createEvents } from 'src/events/events-api-client/event';
 import * as TableDataClientModule from '../../common/data/table-data/table-data-client/table-data-client';
@@ -62,6 +62,16 @@ describe('KeyCrashApiClient', () => {
             expect(result.rows[0].id).toEqual(stackKeyId);
             expect(result.rows[0].comments).toEqual(Comments);
             expect(result.rows[0].ipAddress).toEqual(IpAddress);
+        });
+
+        it('should throw BugSplatRateLimitError on an empty 429', async () => {
+            tableDataClient.postGetData.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '25' })));
+
+            await expectAsync(sut.getCrashes(request)).toBeRejectedWith(jasmine.objectContaining({
+                isRateLimitError: true,
+                status: 429,
+                retryAfterSeconds: 25,
+            }));
         });
     });
 

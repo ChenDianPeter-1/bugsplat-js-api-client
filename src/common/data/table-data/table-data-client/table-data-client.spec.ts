@@ -1,4 +1,5 @@
 import { TableDataClient } from '@common';
+import { createUnparseableResponseBody } from '@spec/fakes/common/response';
 import * as TableDataFormDataBuilder from '../table-data-form-data-builder/table-data-form-data-builder';
 import { isErrorResponse } from './table-data-client';
 
@@ -226,6 +227,15 @@ describe('TableDataClient', () => {
                     })
                 );
             });
+        });
+
+        it('should throw BugSplatApiError when a 200 response body is empty', async () => {
+            bugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(200, ''));
+
+            await expectAsync(service.getData({ database })).toBeRejectedWith(jasmine.objectContaining({
+                isApiError: true,
+                status: 200,
+            }));
         });
     });
 });

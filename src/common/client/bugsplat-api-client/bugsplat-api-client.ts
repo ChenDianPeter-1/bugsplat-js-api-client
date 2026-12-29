@@ -57,6 +57,7 @@ export class BugSplatApiClient implements ApiClient {
         return {
             status,
             body,
+            headers: response.headers,
             json: async () => response.clone().json(),
             text: async () => response.clone().text()
         };

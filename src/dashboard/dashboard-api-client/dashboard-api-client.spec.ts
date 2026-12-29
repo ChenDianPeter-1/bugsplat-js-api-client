@@ -1,7 +1,7 @@
 import { DashboardApiClient } from '@dashboard';
 import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
 import { createFakeFormData } from '@spec/fakes/common/form-data';
-import { createFakeResponseBody } from '@spec/fakes/common/response';
+import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
 import { DashboardApiResponse } from './dashboard-api-response';
 
 describe('DashboardApiClient', () => {
@@ -138,6 +138,34 @@ describe('DashboardApiClient', () => {
             } catch (error: any) {
                 expect(error.message).toEqual('Access denied');
             }
+        });
+
+        it('should throw BugSplatRateLimitError on an empty 429', async () => {
+            fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '60' })));
+
+            await expectAsync(client.getDashboard({ database, startDate, endDate })).toBeRejectedWith(jasmine.objectContaining({
+                isRateLimitError: true,
+                status: 429,
+                retryAfterSeconds: 60,
+            }));
+        });
+
+        it('should throw BugSplatApiError on an HTML 502', async () => {
+            fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(502, '<html>Bad Gateway</html>'));
+
+            await expectAsync(client.getDashboard({ database, startDate, endDate })).toBeRejectedWith(jasmine.objectContaining({
+                isApiError: true,
+                status: 502,
+            }));
+        });
+
+        it('should throw BugSplatApiError on an empty 204', async () => {
+            fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(204, ''));
+
+            await expectAsync(client.getDashboard({ database, startDate, endDate })).toBeRejectedWith(jasmine.objectContaining({
+                isApiError: true,
+                status: 204,
+            }));
         });
     });
 });

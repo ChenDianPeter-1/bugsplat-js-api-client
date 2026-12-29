@@ -1,4 +1,4 @@
-import { ApiClient, BugSplatResponse } from '@common';
+import { ApiClient, BugSplatResponse, readJson } from '@common';
 import { CrashDetails, PostNotesResponse } from '@crash';
 import ac from 'argument-contracts';
 import {
@@ -35,7 +35,7 @@ export class CrashApiClient {
       '/api/crash/details',
       init
     );
-    const json = await response.json();
+    const json = await readJson(response);
 
     if (response.status !== 200) {
       throw new Error((json as Error).message);
@@ -64,7 +64,7 @@ export class CrashApiClient {
     } as RequestInit;
 
     const response = await this._client.fetch<GetCrashByIdResponse>('/api/crash/details', init);
-    const json = await response.json();
+    const json = await readJson(response);
 
     if (response.status !== 200) {
       throw new Error((json as Error).message);
@@ -116,7 +116,7 @@ export class CrashApiClient {
     } as RequestInit;
 
     const response = await this._client.fetch<ReprocessCrashResponse>('/api/crash/reprocess', init);
-    const json = await response.json();
+    const json = await readJson(response);
 
     if (response.status !== 202) {
       throw new Error((json as ErrorResponse).message);
@@ -170,7 +170,7 @@ export class CrashApiClient {
     } as RequestInit;
 
     const response = await this._client.fetch<PostStatusResponse>('/api/crash/status', init);
-    const json = await response.json();
+    const json = await readJson(response);
 
     if (response.status !== 200) {
       throw new Error((json as ErrorResponse).message);

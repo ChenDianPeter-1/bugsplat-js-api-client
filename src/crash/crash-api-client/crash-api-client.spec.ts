@@ -1,7 +1,7 @@
 import { CrashApiClient } from '@crash';
 import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
 import { createFakeFormData } from '@spec/fakes/common/form-data';
-import { createFakeResponseBody, FakeResponseBody } from '@spec/fakes/common/response';
+import { createFakeResponseBody, createUnparseableResponseBody, FakeResponseBody } from '@spec/fakes/common/response';
 import { createFakeCrashApiResponse } from '@spec/fakes/crash/crash-api-response';
 import { CrashStatus, createCrashDetails } from '../crash-details/crash-details';
 import { ApiClient } from '@common';
@@ -89,6 +89,29 @@ describe('CrashApiClient', () => {
         expect(error.message).toMatch(/to be a positive non-zero number/);
       }
     });
+
+    it('should throw BugSplatRateLimitError on an empty 429', async () => {
+      const response = createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '15' }));
+      const apiClient = createFakeBugSplatApiClient(fakeFormData, response);
+      const sut = new CrashApiClient(apiClient);
+
+      await expectAsync(sut.getCrashById(database, id)).toBeRejectedWith(jasmine.objectContaining({
+        isRateLimitError: true,
+        status: 429,
+        retryAfterSeconds: 15,
+      }));
+    });
+
+    it('should throw BugSplatApiError on an HTML 502', async () => {
+      const response = createUnparseableResponseBody(502, '<html>Bad Gateway</html>');
+      const apiClient = createFakeBugSplatApiClient(fakeFormData, response);
+      const sut = new CrashApiClient(apiClient);
+
+      await expectAsync(sut.getCrashById(database, id)).toBeRejectedWith(jasmine.objectContaining({
+        isApiError: true,
+        status: 502,
+      }));
+    });
   });
 
   describe('getCrashByGroupId', () => {
@@ -175,6 +198,17 @@ describe('CrashApiClient', () => {
         expect(error.message).toMatch(/to be a positive non-zero number/);
       }
     });
+
+    it('should throw BugSplatRateLimitError on an empty 429', async () => {
+      const response = createUnparseableResponseBody(429, '');
+      const apiClient = createFakeBugSplatApiClient(fakeFormData, response);
+      const sut = new CrashApiClient(apiClient);
+
+      await expectAsync(sut.getCrashByGroupId(database, groupId)).toBeRejectedWith(jasmine.objectContaining({
+        isRateLimitError: true,
+        status: 429,
+      }));
+    });
   });
 
   describe('reprocessCrash', () => {
@@ -259,6 +293,17 @@ describe('CrashApiClient', () => {
       } catch (error: any) {
         expect(error.message).toMatch(/to be positive non-zero numbers/);
       }
+    });
+
+    it('should throw BugSplatRateLimitError on an empty 429', async () => {
+      const response = createUnparseableResponseBody(429, '');
+      const apiClient = createFakeBugSplatApiClient(fakeFormData, response);
+      const sut = new CrashApiClient(apiClient);
+
+      await expectAsync(sut.reprocessCrash(database, id)).toBeRejectedWith(jasmine.objectContaining({
+        isRateLimitError: true,
+        status: 429,
+      }));
     });
   });
 
@@ -360,6 +405,17 @@ describe('CrashApiClient', () => {
       } catch (error: any) {
         expect(error.message).toMatch(/to be a non white space string/);
       }
+    });
+
+    it('should throw BugSplatRateLimitError on an empty 429', async () => {
+      const response = createUnparseableResponseBody(429, '');
+      const apiClient = createFakeBugSplatApiClient(fakeFormData, response);
+      const sut = new CrashApiClient(apiClient);
+
+      await expectAsync(sut.postStatus(database, id, CrashStatus.Closed)).toBeRejectedWith(jasmine.objectContaining({
+        isRateLimitError: true,
+        status: 429,
+      }));
     });
   });
 });

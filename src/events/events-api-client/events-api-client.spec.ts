@@ -1,7 +1,7 @@
 import { EventsApiClient } from '@events';
 import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
 import { createFakeFormData } from '@spec/fakes/common/form-data';
-import { createFakeResponseBody } from '@spec/fakes/common/response';
+import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
 import { createFakeEvents } from '@spec/fakes/events/events';
 import { fakeEventsApiResponse } from '@spec/fakes/events/events-api-response';
 import { createEvents } from './event';
@@ -52,6 +52,25 @@ describe('EventsApiClient', () => {
 
         it('should return events array', () => {
             expect(result).toEqual(createEvents(fakeEvents));
+        });
+
+        it('should throw BugSplatRateLimitError on an empty 429', async () => {
+            fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '20' })));
+
+            await expectAsync(client.getEventsForCrashId(database, id)).toBeRejectedWith(jasmine.objectContaining({
+                isRateLimitError: true,
+                status: 429,
+                retryAfterSeconds: 20,
+            }));
+        });
+
+        it('should throw BugSplatApiError on an HTML 502', async () => {
+            fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(502, '<html>Bad Gateway</html>'));
+
+            await expectAsync(client.getEventsForCrashId(database, id)).toBeRejectedWith(jasmine.objectContaining({
+                isApiError: true,
+                status: 502,
+            }));
         });
     });
 

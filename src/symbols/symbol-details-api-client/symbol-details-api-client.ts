@@ -4,6 +4,7 @@ import {
     TableDataRequest,
     TableDataResponse,
     isErrorResponse,
+    readJson,
 } from '@common';
 import { SymbolDetailsColumn } from '../symbol-details-column';
 import { SymbolDetailsApiResponseRow, SymbolDetailsApiRow } from '../symbol-details-api-row/symbol-details-api-row';
@@ -23,10 +24,10 @@ export class SymbolDetailsApiClient {
         const response = await this._tableDataClient.postGetData<SymbolDetailsApiResponseRow>(request);
 
         if (isErrorResponse(response)) {
-            throw new Error((await response.json()).message);
+            throw new Error((await readJson(response)).message);
         }
 
-        const json = await response.json();
+        const json = await readJson(response);
         const pageData = json.pageData;
         const rows = json.rows.map((row) => new SymbolDetailsApiRow(row));
 

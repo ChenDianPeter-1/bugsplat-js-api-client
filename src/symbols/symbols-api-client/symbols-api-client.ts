@@ -1,4 +1,4 @@
-import { ApiClient, BugSplatApiError, BugSplatRateLimitError, BugSplatResponse, GZippedSymbolFile, S3ApiClient } from '@common';
+import { ApiClient, BugSplatApiError, BugSplatRateLimitError, BugSplatResponse, GZippedSymbolFile, S3ApiClient, readJson } from '@common';
 import { delay } from '../../common/delay';
 import { safeCancel } from '../../common/cancel';
 
@@ -121,7 +121,7 @@ export class SymbolsApiClient {
             throw new BugSplatApiError(`Error getting presigned URL for ${file.name}`, response.status);
         }
 
-        const json = await response.json() as Response & { url?: string };
+        const json = await readJson(response) as Response & { url?: string };
         if (json.Status === 'Failed') {
             throw new Error(json.Error);
         }
@@ -161,7 +161,7 @@ export class SymbolsApiClient {
             throw new BugSplatApiError(`Error completing symbol upload for ${file.name}, status ${response.status}`, response.status);
         }
 
-        const json = await response.json() as Response & { url?: string };
+        const json = await readJson(response) as Response & { url?: string };
         if (json.Status === 'Failed') {
             throw new Error(json.Error);
         }

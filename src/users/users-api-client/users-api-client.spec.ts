@@ -1,6 +1,6 @@
 import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
 import { createFakeFormData } from '@spec/fakes/common/form-data';
-import { createFakeResponseBody } from '@spec/fakes/common/response';
+import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
 import { UsersApiClient } from './users-api-client';
 import { UsersApiRow } from './users-api-row';
 
@@ -64,6 +64,31 @@ describe('UsersApiClient', () => {
 
     it('should return rows from response', () => {
       expect(result.rows).toEqual(rows);
+    });
+
+    it('should throw BugSplatRateLimitError on an empty 429', async () => {
+      apiClient.fetch.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '10' })));
+
+      await expectAsync(sut.getUsers({ database })).toBeRejectedWith(jasmine.objectContaining({
+        isRateLimitError: true,
+        status: 429,
+        retryAfterSeconds: 10,
+      }));
+    });
+
+    it('should throw BugSplatApiError on an HTML 502', async () => {
+      apiClient.fetch.and.resolveTo(createUnparseableResponseBody(502, '<html>Bad Gateway</html>'));
+
+      await expectAsync(sut.getUsers({ database })).toBeRejectedWith(jasmine.objectContaining({
+        isApiError: true,
+        status: 502,
+      }));
+    });
+
+    it('should throw Error on non-200 JSON error response', async () => {
+      apiClient.fetch.and.resolveTo(createFakeResponseBody(403, { message: 'Forbidden' }, false));
+
+      await expectAsync(sut.getUsers({ database })).toBeRejectedWithError('Forbidden');
     });
   });
 

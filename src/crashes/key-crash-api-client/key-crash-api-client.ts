@@ -1,4 +1,4 @@
-import { ApiClient, BugSplatResponse, TableDataClient, TableDataResponse, isErrorResponse } from '@common';
+import { ApiClient, BugSplatResponse, TableDataClient, TableDataResponse, isErrorResponse, readJson } from '@common';
 import { CrashesApiRow } from '@crashes';
 import { CrashesApiResponseRow } from '../crashes-api-row/crashes-api-row';
 import { createKeyCrashPageData, KeyCrashPageData, KeyCrashPageDataRawResponse } from './key-crash-page-data';
@@ -16,9 +16,9 @@ export class KeyCrashApiClient {
         const formParts = { stackKeyId: `${request.stackKeyId}` };
         const response = await this._tableDataClient.postGetData<CrashesApiResponseRow, KeyCrashPageDataRawResponse>(request, formParts);
         if (isErrorResponse(response)) {
-            throw new Error((await response.json()).message);
+            throw new Error((await readJson(response)).message);
         }
-        const json = await response.json() as Required<TableDataResponse<CrashesApiResponseRow, KeyCrashPageDataRawResponse>>;
+        const json = await readJson(response) as Required<TableDataResponse<CrashesApiResponseRow, KeyCrashPageDataRawResponse>>;
         const pageData = createKeyCrashPageData(json.pageData);
         const rows = json.rows.map(row => new CrashesApiRow(row));
 

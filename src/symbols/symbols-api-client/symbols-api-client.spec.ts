@@ -1,7 +1,7 @@
 import { ApiClient } from '@common';
 import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
 import { createFakeFormData } from '@spec/fakes/common/form-data';
-import { createFakeResponseBody } from '@spec/fakes/common/response';
+import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
 import { SymbolsApiClient } from './symbols-api-client';
 
 describe('SymbolsApiClient', () => {
@@ -146,6 +146,16 @@ describe('SymbolsApiClient', () => {
                     .toBeRejectedWith(jasmine.objectContaining({
                         isApiError: true,
                         status: 500
+                    }));
+            });
+
+            it('should throw a BugSplatApiError when a 200 response body is empty', async () => {
+                apiClient.fetch.and.resolveTo(createUnparseableResponseBody(200, '') as any);
+
+                await expectAsync(symbolsApiClient.postSymbols(database, application, version, files))
+                    .toBeRejectedWith(jasmine.objectContaining({
+                        isApiError: true,
+                        status: 200,
                     }));
             });
 

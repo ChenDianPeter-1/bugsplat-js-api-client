@@ -1,4 +1,4 @@
-import { ApiClient, BugSplatResponse, TableDataResponse } from '@common';
+import { ApiClient, BugSplatResponse, TableDataResponse, readJson } from '@common';
 import { UsersTableDataRequest } from './users-table-data-request';
 import { UsersApiRow } from './users-api-row';
 
@@ -28,7 +28,12 @@ export class UsersApiClient {
     }
     const url = `${USERS_BASE_URL}?${params.toString()}`;
     const response = await this._client.fetch<Array<UsersApiRow>>(url);
-    const rows = await response.json();
+    const rows = await readJson(response);
+
+    if (response.status !== 200) {
+      const message = (rows as unknown as { message?: string })?.message ?? `Error getting users status ${response.status}`;
+      throw new Error(message);
+    }
 
     return {
       rows,

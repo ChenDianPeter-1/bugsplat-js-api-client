@@ -5,6 +5,7 @@ import {
     TableDataRequest,
     TableDataResponse,
     isErrorResponse,
+    readJson,
 } from '@common';
 import { CrashesApiRow, CrashesPageData } from '@crashes';
 import { CrashesColumn } from '../crashes-column';
@@ -38,10 +39,10 @@ export class CrashesApiClient {
         >(request);
 
         if (isErrorResponse(response)) {
-            throw new Error((await response.json()).message);
+            throw new Error((await readJson(response)).message);
         }
 
-        const responseData = await response.json();
+        const responseData = await readJson(response);
         const pageData = responseData.pageData;
         const rows = responseData.rows.map((row) => new CrashesApiRow(row));
 

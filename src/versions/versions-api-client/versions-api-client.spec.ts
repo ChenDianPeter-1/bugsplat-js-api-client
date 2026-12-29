@@ -1,6 +1,6 @@
 import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
 import { createFakeFormData } from '@spec/fakes/common/form-data';
-import { createFakeResponseBody } from '@spec/fakes/common/response';
+import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
 import { VersionsApiClient } from '@versions';
 import path from 'path';
 import * as S3ApiClientModule from '../../common/client/s3-api-client/s3-api-client';
@@ -101,6 +101,16 @@ describe('VersionsApiClient', () => {
                 );
             });
         });
+
+        it('should throw BugSplatRateLimitError on an empty 429', async () => {
+            tableDataClient.getData.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '90' })));
+
+            await expectAsync(versionsApiClient.getVersions({ database })).toBeRejectedWith(jasmine.objectContaining({
+                isRateLimitError: true,
+                status: 429,
+                retryAfterSeconds: 90,
+            }));
+        });
     });
 
     describe('deleteVersions', () => {
@@ -165,6 +175,15 @@ describe('VersionsApiClient', () => {
                 fakeBugSplatApiClient.fetch.and.resolveTo(fakeErrorResponse);
 
                 await expectAsync(versionsApiClient.deleteVersions(database, [])).toBeRejectedWithError(message);
+            });
+
+            it('should throw BugSplatApiError when a 200 response body is empty', async () => {
+                fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(200, ''));
+
+                await expectAsync(versionsApiClient.deleteVersions(database, [])).toBeRejectedWith(jasmine.objectContaining({
+                    isApiError: true,
+                    status: 200,
+                }));
             });
         });
     });

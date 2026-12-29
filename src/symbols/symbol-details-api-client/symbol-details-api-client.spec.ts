@@ -1,6 +1,6 @@
 import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
 import { createFakeFormData } from '@spec/fakes/common/form-data';
-import { createFakeResponseBody } from '@spec/fakes/common/response';
+import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
 import { SymbolDetailsApiClient } from '@symbols';
 import * as TableDataClientModule from '../../common/data/table-data/table-data-client/table-data-client';
 import { SymbolDetailsApiRow } from '../symbol-details-api-row/symbol-details-api-row';
@@ -71,6 +71,16 @@ describe('SymbolDetailsApiClient', () => {
             tableDataClient.postGetData.and.resolveTo(createFakeResponseBody(403, { message }));
 
             await expectAsync(symbolDetailsApiClient.getSymbolDetails({ database })).toBeRejectedWithError(message);
+        });
+
+        it('should throw BugSplatRateLimitError on an empty 429', async () => {
+            tableDataClient.postGetData.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '5' })));
+
+            await expectAsync(symbolDetailsApiClient.getSymbolDetails({ database })).toBeRejectedWith(jasmine.objectContaining({
+                isRateLimitError: true,
+                status: 429,
+                retryAfterSeconds: 5,
+            }));
         });
     });
 });

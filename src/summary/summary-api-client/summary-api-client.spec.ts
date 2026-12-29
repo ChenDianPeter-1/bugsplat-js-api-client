@@ -1,6 +1,6 @@
 import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
 import { createFakeFormData } from '@spec/fakes/common/form-data';
-import { createFakeResponseBody } from '@spec/fakes/common/response';
+import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
 import * as TableDataClientModule from '../../common/data/table-data/table-data-client/table-data-client';
 import { SummaryApiClient } from './summary-api-client';
 
@@ -62,6 +62,16 @@ describe('SummaryApiClient', () => {
             expect(result.rows[0].stackKeyId).toEqual(Number(stackKeyId));
             expect(result.rows[0].subKeyDepth).toEqual(Number(subKeyDepth));
             expect(result.rows[0].userSum).toEqual(Number(userSum));
+        });
+
+        it('should throw BugSplatRateLimitError on an empty 429', async () => {
+            tableDataClient.postGetData.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '15' })));
+
+            await expectAsync(sut.getSummary(request)).toBeRejectedWith(jasmine.objectContaining({
+                isRateLimitError: true,
+                status: 429,
+                retryAfterSeconds: 15,
+            }));
         });
     });
 });

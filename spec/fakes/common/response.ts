@@ -48,3 +48,26 @@ export class FakeResponseBody<T> {
         );
     }
 }
+
+export function createUnparseableResponseBody(
+    status: number,
+    text: string,
+    headers = new Headers()
+): {
+    status: number;
+    headers: Headers;
+    ok: boolean;
+    json: () => Promise<never>;
+    text: () => Promise<string>;
+    clone: () => unknown;
+} {
+    const body = {
+        status,
+        headers,
+        ok: status >= 200 && status < 300,
+        json: () => Promise.reject(new SyntaxError('Unexpected end of JSON input')),
+        text: () => Promise.resolve(text),
+        clone: () => body
+    };
+    return body;
+}

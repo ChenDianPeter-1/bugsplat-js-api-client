@@ -1,4 +1,4 @@
-import { ApiClient, BugSplatResponse } from '@common';
+import { ApiClient, BugSplatResponse, readJson } from '@common';
 import { Event } from '@events';
 import ac from 'argument-contracts';
 import { createEvents, EventResponseObject } from './event';
@@ -75,7 +75,7 @@ export class EventsApiClient {
 
     private async getEvents(route: string): Promise<Array<Event>> {
         const response = await this._client.fetch(route);
-        const json = await response.json() as EventGetSuccessResponse | ErrorResponse;
+        const json = await readJson(response) as EventGetSuccessResponse | ErrorResponse;
 
         if (response.status !== 200) {
             throw new Error((json as ErrorResponse).message);

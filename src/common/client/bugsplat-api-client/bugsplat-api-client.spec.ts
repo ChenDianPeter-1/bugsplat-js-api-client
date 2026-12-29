@@ -90,6 +90,17 @@ describe('BugSplatApiClient', () => {
             const resultJson = await result.json();
             expect(resultJson).toEqual(jasmine.objectContaining(expectedJson as Record<string, unknown>));
         });
+
+        it('should preserve response headers including Retry-After', async () => {
+            const responseHeaders = new Headers({ 'Retry-After': '30' });
+            const rateLimitedResponse = createFakeResponseBody(429, {}, false, responseHeaders as any);
+            (client as any)._fetch.and.returnValue(rateLimitedResponse);
+
+            const rateLimitedResult = await client.fetch(route, init);
+
+            expect(rateLimitedResult.headers).toBe(responseHeaders);
+            expect(rateLimitedResult.headers?.get('retry-after')).toBe('30');
+        });
     });
 
     describe('login', () => {

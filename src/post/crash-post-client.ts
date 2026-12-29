@@ -1,4 +1,4 @@
-import { BugSplatApiClient, BugSplatRateLimitError, BugSplatResponse, Environment, S3ApiClient, UploadableFile } from '@common';
+import { BugSplatApiClient, BugSplatRateLimitError, BugSplatResponse, Environment, S3ApiClient, UploadableFile, readJson } from '@common';
 import { CrashType } from '@post';
 import { PostCrashResponse } from './post-crash-response';
 
@@ -65,7 +65,7 @@ export class CrashPostClient {
             throw new Error('Failed to get crash upload URL');
         }
 
-        const json = await response.json();
+        const json = await readJson(response);
         return json.url;
     }
 

@@ -9,6 +9,7 @@ import {
     TableDataRequest,
     TableDataResponse,
     isErrorResponse,
+    readJson,
 } from '@common';
 import { delay } from '../../common/delay';
 import { VersionsColumn } from '../versions-column';
@@ -44,9 +45,9 @@ export class VersionsApiClient {
             : await this._tableDataClient.getData<VersionsApiResponseRow>(request);
 
         if (isErrorResponse(response)) {
-            throw new Error((await response.json()).message);
+            throw new Error((await readJson(response)).message);
         }
-        const json = await response.json();
+        const json = await readJson(response);
         const pageData = json.pageData;
         const rows = json.rows.map((row) => new VersionsApiRow(row));
 
@@ -79,7 +80,7 @@ export class VersionsApiClient {
             );
         }
 
-        const json = (await response.json()) as Response;
+        const json = (await readJson(response)) as Response;
         if (json.Status === 'Failed') {
             throw new Error(json.Error);
         }
@@ -144,7 +145,7 @@ export class VersionsApiClient {
             );
         }
 
-        const json = (await response.json()) as Response;
+        const json = (await readJson(response)) as Response;
         if (json.Status === 'Failed') {
             throw new Error(json.Error);
         }
@@ -220,7 +221,7 @@ export class VersionsApiClient {
             throw new BugSplatApiError(`Error getting presigned URL for ${file.name}`, response.status);
         }
 
-        const json = (await response.json()) as Response & { url?: string };
+        const json = (await readJson(response)) as Response & { url?: string };
         if (json.Status === 'Failed') {
             throw new Error(json.Error);
         }

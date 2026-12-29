@@ -1,4 +1,5 @@
 import { ApiClient, BugSplatResponse, TableDataResponse } from '@common';
+import { readJson } from '../../../client/read-json';
 import { TableDataRequest } from './table-data-request';
 import { TableDataFormDataBuilder } from '../table-data-form-data-builder/table-data-form-data-builder';
 
@@ -70,7 +71,7 @@ export class TableDataClient {
             return response as unknown as BugSplatResponse<ErrorResponse>;
         }
 
-        const responseData = await response.json() as TableDataResponse<T, U>;
+        const responseData = await readJson(response) as TableDataResponse<T, U>;
         const rows = responseData.rows || [];
         const pageData = responseData.pageData || {};
         const status = response.status;

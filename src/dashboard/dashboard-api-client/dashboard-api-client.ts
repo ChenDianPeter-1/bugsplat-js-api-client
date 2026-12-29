@@ -1,4 +1,4 @@
-import { ApiClient } from '@common';
+import { ApiClient, readJson } from '@common';
 import { DashboardApiRequest } from './dashboard-api-request';
 import { DashboardApiResponse } from './dashboard-api-response';
 
@@ -39,11 +39,13 @@ export class DashboardApiClient {
             `/api/dashboard.php?${params}`
         );
 
+        const json = await readJson(response);
+
         if (response.status !== 200) {
-            const error = await response.json() as { message?: string };
-            throw new Error(error.message ?? 'Failed to fetch dashboard data');
+            const error = json as unknown as { message?: string };
+            throw new Error(error?.message ?? 'Failed to fetch dashboard data');
         }
 
-        return response.json();
+        return json;
     }
 }
